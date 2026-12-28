@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title data-id="th-modified">Kirana Shop Manager — Live POS & Stock</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .pin-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            #receipt-print-area, #receipt-print-area * { visibility: visible; }
+            #receipt-print-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                background: white;
+                padding: 20px;
+                color: black;
+            }
+        }
+    </style>
+<meta property="og:title" content="Kirana Shop Manager — Live POS & Stock" data-id="th-modified" ><meta name="description" content="index" data-id="th-modified" ><meta property="og:description" content="index" data-id="th-modified" ><meta property="og:image" content="https://tiiny.host/assets/logo-purple-bg.png" data-id="th-modified" ><meta property="og:image:width" content="1501" data-id="th-modified" ><meta property="og:image:height" content="1501" data-id="th-modified" ><meta property="og:image:type" content="image/png" data-id="th-modified" ><meta property="og:url" content="https://tomato-allissa-90.tiiny.site/" data-id="th-modified" ><meta property="og:type" content="website" data-id="th-modified" ></head>
+<body class="font-sans antialiased bg-slate-50 text-slate-900 min-h-screen flex flex-col md:flex-row">
+
+    <!-- ==================== -->
+    <!-- DESKTOP SIDEBAR NAV  -->
+    <!-- ==================== -->
+    <aside class="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-0 bg-white text-slate-800 z-30 border-r border-slate-200 shadow-sm">
+        <div class="p-5 border-b border-slate-100 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl font-bold shadow-sm">
+                🏪
+            </div>
+            <div class="min-w-0">
+                <h1 class="font-bold text-base text-slate-900 truncate" id="sidebar-store-name">Malik Kirana Store</h1>
+                <p class="text-[11px] text-emerald-600 font-semibold flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse sync-dot"></span>
+                    <span class="sync-text">Loading...</span>
+                </p>
+            </div>
+        </div>
+
+        <nav class="flex-1 p-3 space-y-1">
+            <button onclick="switchTab('billing')" id="dnav-billing" class="dnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-100 transition cursor-pointer">
+                <span>🧾</span> Billing / POS
+            </button>
+            <button onclick="switchTab('stock')" id="dnav-stock" class="dnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+                <span>📦</span> Inventory / Stock
+                <span id="dnav-low-badge" class="hidden ml-auto text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">0</span>
+            </button>
+            <button onclick="switchTab('udhaar')" id="dnav-udhaar" class="dnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+                <span>🤝</span> Udhaar Ledger
+            </button>
+            <button onclick="switchTab('expenses')" id="dnav-expenses" class="dnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+                <span>💸</span> Expenses / Cashbook
+            </button>
+            <button onclick="switchTab('reports')" id="dnav-reports" class="dnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+                <span>📊</span> Reports
+                <span class="ml-auto text-[10px]">🔒</span>
+            </button>
+            <button onclick="switchTab('settings')" id="dnav-settings" class="dnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer">
+                <span>⚙️</span> Settings
+                <span class="ml-auto text-[10px]">🔒</span>
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-slate-100 text-[11px] text-slate-400 space-y-1">
+            <div class="font-semibold text-slate-600">Data stored on</div>
+            <div id="sidebar-uid" class="font-mono text-[10px] break-all text-slate-400">Loading...</div>
+        </div>
+    </aside>
+
+    <!-- ==================== -->
+    <!-- MAIN CONTENT WRAPPER -->
+    <!-- ==================== -->
+    <div class="flex-1 md:ml-64 flex flex-col min-h-screen pb-20 md:pb-8">
+
+        <!-- COMPACT STICKY TOP HEADER -->
+        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+            <div class="max-w-6xl mx-auto px-3 sm:px-6 h-15 py-2.5 flex items-center justify-between gap-2">
+                <!-- Left: Store Name & Live Synced Dot -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="md:hidden w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shrink-0 shadow-xs">
+                        🏪
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="md:hidden font-bold text-sm text-slate-900 truncate" id="mobile-store-name">Malik Kirana Store</h2>
+                        <div class="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse sync-dot"></span>
+                            <span class="sync-text">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Role Badge + PIN-Protected Shift Pill -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="role-badge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                        Owner Mode
+                    </span>
+                    <button onclick="openShiftSwitchModal()" class="flex items-center gap-2 bg-slate-100 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 rounded-full pl-2.5 pr-3 py-1.5 transition cursor-pointer">
+                        <span class="text-sm">🔐</span>
+                        <div class="text-left leading-tight">
+                            <div id="active-staff-label" class="text-xs font-bold text-slate-800 truncate max-w-[100px] sm:max-w-[140px]">Owner (Luv)</div>
+                        </div>
+                        <span class="text-[10px] font-bold text-emerald-700 hidden sm:inline">Switch</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ==================== -->
+        <!-- TAB 1: BILLING / POS -->
+        <!-- ==================== -->
+        <main id="tab-billing" class="tab-content max-w-6xl w-full mx-auto p-3 sm:p-6 space-y-4">
+            <!-- Quick KPI Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm">
+                    <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Today's Sales</div>
+                    <div class="text-xl font-extrabold text-slate-900 mt-0.5" id="pos-kpi-sales">₹0</div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm">
+                    <div class="text-[11px] font-semibold text-emerald-600 uppercase tracking-wide">Cash + UPI</div>
+                    <div class="text-xl font-extrabold text-emerald-700 mt-0.5" id="pos-kpi-cashupi">₹0</div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm">
+                    <div class="text-[11px] font-semibold text-amber-600 uppercase tracking-wide">Udhaar Given</div>
+                    <div class="text-xl font-extrabold text-amber-600 mt-0.5" id="pos-kpi-udhaar">₹0</div>
+                </div>
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm">
+                    <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Bills Today</div>
+                    <div class="text-xl font-extrabold text-slate-800 mt-0.5" id="pos-kpi-bills">0</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <!-- Left 2 Cols: Product Picker -->
+                <div class="lg:col-span-2 space-y-3">
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+                        <input type="text" id="pos-search" oninput="renderPosProducts()" placeholder="Search item to bill (atta, oil, milk, dal...)"
+                            class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm">
+                    </div>
+                    <!-- Category Pills -->
+                    <div id="pos-categories" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+                    <!-- Product Grid -->
+                    <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3"></div>
+                </div>
+
+                <!-- Right Col (Desktop Sticky Cart Summary) -->
+                <div class="hidden lg:block">
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-4 sticky top-20 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                            <h3 class="font-bold text-slate-900">Current Bill</h3>
+                            <span class="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full" id="desk-cart-staff">Owner</span>
+                        </div>
+                        <div id="desk-cart-items" class="space-y-2 max-h-72 overflow-y-auto text-sm">
+                            <p class="text-xs text-slate-400 text-center py-6">Tap items on the left to add to bill.</p>
+                        </div>
+                        <div class="border-t border-slate-100 pt-3 flex items-center justify-between">
+                            <span class="font-semibold text-slate-600 text-sm">Grand Total</span>
+                            <span class="font-extrabold text-xl text-emerald-700" id="desk-cart-total">₹0</span>
+                        </div>
+                        <button onclick="openCheckoutModal()" id="desk-checkout-btn" disabled class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold py-3 rounded-xl text-sm transition cursor-pointer shadow-sm">
+                            Proceed to Payment →
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mobile Floating Cart Bar -->
+            <div id="pos-cart-bar" class="hidden lg:hidden fixed bottom-20 left-3 right-3 z-20">
+                <button onclick="openCheckoutModal()" class="w-full bg-emerald-700 text-white rounded-2xl px-4 py-3 shadow-lg flex items-center justify-between active:scale-[0.98] transition cursor-pointer">
+                    <div class="text-left">
+                        <div class="text-[11px] text-emerald-100 font-medium" id="pos-bar-count">0 items in bill</div>
+                        <div class="font-extrabold text-lg leading-tight" id="pos-bar-total">₹0</div>
+                    </div>
+                    <span class="bg-white text-emerald-800 font-bold text-xs px-4 py-2 rounded-xl shadow-sm">
+                        Pass Bill →
+                    </span>
+                </button>
+            </div>
+        </main>
+
+        <!-- ==================== -->
+        <!-- TAB 2: INVENTORY     -->
+        <!-- ==================== -->
+        <main id="tab-stock" class="tab-content hidden max-w-6xl w-full mx-auto p-3 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">Inventory & Stock</h2>
+                    <p class="text-xs text-slate-500">Stock count saved on this phone.</p>
+                </div>
+                <button onclick="openProductModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm cursor-pointer">
+                    + Add New Item 🔒
+                </button>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <input type="text" id="stock-search" oninput="renderStockList()" placeholder="Search product name or category..."
+                    class="flex-1 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm">
+                <div class="flex gap-2">
+                    <button onclick="setStockFilter('all')" id="sf-all" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white cursor-pointer">All</button>
+                    <button onclick="setStockFilter('low')" id="sf-low" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-amber-700 cursor-pointer">Low Stock</button>
+                    <button onclick="setStockFilter('out')" id="sf-out" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-rose-700 cursor-pointer">Out</button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold uppercase text-slate-500">
+                                <th class="px-4 py-3">Item</th>
+                                <th class="px-4 py-3 hidden sm:table-cell">Category</th>
+                                <th class="px-4 py-3 text-right">Cost</th>
+                                <th class="px-4 py-3 text-right">Sell</th>
+                                <th class="px-4 py-3 text-center">Stock</th>
+                                <th class="px-4 py-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stock-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- ==================== -->
+        <!-- TAB 3: UDHAAR LEDGER -->
+        <!-- ==================== -->
+        <main id="tab-udhaar" class="tab-content hidden max-w-6xl w-full mx-auto p-3 sm:p-6 space-y-4">
+            <div class="bg-white border border-amber-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <div class="text-xs font-bold uppercase text-amber-700">Total Pending Udhaar</div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-0.5" id="udhaar-total-banner">₹0</div>
+                </div>
+                <button onclick="openAddCustomerModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm cursor-pointer">
+                    + Add Customer
+                </button>
+            </div>
+
+            <input type="text" id="udhaar-search" oninput="renderUdhaarList()" placeholder="Search customer name or phone..."
+                class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-sm">
+
+            <div id="udhaar-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+        </main>
+
+        <!-- ==================== -->
+        <!-- TAB 4: EXPENSES      -->
+        <!-- ==================== -->
+        <main id="tab-expenses" class="tab-content hidden max-w-6xl w-full mx-auto p-3 sm:p-6 space-y-4">
+            <div class="bg-white border border-slate-100 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                <div>
+                    <div class="text-xs font-bold uppercase text-rose-600">Total Recorded Expenses</div>
+                    <div class="text-2xl font-extrabold text-slate-900 mt-0.5" id="expenses-total-banner">₹0</div>
+                </div>
+                <button onclick="openExpenseModal()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl shadow-sm cursor-pointer">
+                    + Log Expense
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold uppercase text-slate-500">
+                                <th class="px-4 py-3">Date</th>
+                                <th class="px-4 py-3">Category</th>
+                                <th class="px-4 py-3">Note</th>
+                                <th class="px-4 py-3">Logged By</th>
+                                <th class="px-4 py-3 text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenses-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- ==================== -->
+        <!-- TAB 5: REPORTS       -->
+        <!-- ==================== -->
+        <main id="tab-reports" class="tab-content hidden max-w-6xl w-full mx-auto p-3 sm:p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">Month-End Analysis</h2>
+                    <p class="text-xs text-slate-500">Profit summary & staff-wise performance report.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="month" id="report-month-picker" onchange="renderReports()" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <button onclick="exportMonthlySalesCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl cursor-pointer shadow-sm">
+                        📥 Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+                    <div class="text-xs font-bold uppercase text-slate-500">Total Sales</div>
+                    <div class="text-2xl font-extrabold text-slate-900 mt-1" id="rep-total-sales">₹0</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5" id="rep-bill-count">0 bills</div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
+                    <div class="text-xs font-bold uppercase text-slate-500">COGS (Stock Cost)</div>
+                    <div class="text-2xl font-extrabold text-slate-700 mt-1" id="rep-cogs">₹0</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Cost of items sold</div>
+                </div>
+                <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 shadow-sm">
+                    <div class="text-xs font-bold uppercase text-emerald-700">Gross Profit</div>
+                    <div class="text-2xl font-extrabold text-emerald-900 mt-1" id="rep-gross-profit">₹0</div>
+                    <div class="text-[11px] text-emerald-700 mt-0.5">Sales − COGS</div>
+                </div>
+                <div class="bg-rose-50 rounded-2xl p-4 border border-rose-200 shadow-sm">
+                    <div class="text-xs font-bold uppercase text-rose-700">Total Expenses</div>
+                    <div class="text-2xl font-extrabold text-rose-900 mt-1" id="rep-expenses">₹0</div>
+                    <div class="text-[11px] text-rose-700 mt-0.5">Shop & restock costs</div>
+                </div>
+                <div class="bg-emerald-700 text-white rounded-2xl p-4 shadow-md">
+                    <div class="text-xs font-bold uppercase text-emerald-100">Net Profit</div>
+                    <div class="text-2xl font-extrabold text-white mt-1" id="rep-net-profit">₹0</div>
+                    <div class="text-[11px] text-emerald-100 mt-0.5">Gross Profit − Expenses</div>
+                </div>
+                <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200 shadow-sm">
+                    <div class="text-xs font-bold uppercase text-amber-800">Udhaar Issued / Collected</div>
+                    <div class="text-lg font-extrabold text-amber-950 mt-1">
+                        <span id="rep-udhaar-issued">₹0</span> / <span class="text-emerald-700" id="rep-udhaar-collected">₹0</span>
+                    </div>
+                    <div class="text-[11px] text-amber-700 mt-0.5">In selected month</div>
+                </div>
+            </div>
+
+            <!-- Payment Mode Breakdown -->
+            <div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm">
+                <h3 class="font-bold text-slate-900 text-sm mb-3">Payment Mode Breakdown</h3>
+                <div class="grid grid-cols-3 gap-3 text-center">
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+                        <div class="text-xs font-bold text-slate-500">💵 Cash</div>
+                        <div class="text-lg font-extrabold text-slate-900 mt-1" id="rep-mode-cash">₹0</div>
+                    </div>
+                    <div class="bg-emerald-50 rounded-xl p-3 border border-emerald-100">
+                        <div class="text-xs font-bold text-emerald-700">📱 PhonePe/UPI</div>
+                        <div class="text-lg font-extrabold text-emerald-900 mt-1" id="rep-mode-upi">₹0</div>
+                    </div>
+                    <div class="bg-amber-50 rounded-xl p-3 border border-amber-100">
+                        <div class="text-xs font-bold text-amber-700">🤝 Udhaar</div>
+                        <div class="text-lg font-extrabold text-amber-900 mt-1" id="rep-mode-udhaar">₹0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Staff-Wise Performance Table -->
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100">
+                    <h3 class="font-bold text-slate-900 text-sm">Staff-Wise Performance (Selected Month)</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold uppercase text-slate-500">
+                                <th class="px-4 py-3">Staff Member</th>
+                                <th class="px-4 py-3 text-center">Bills</th>
+                                <th class="px-4 py-3 text-right">Total Sales</th>
+                                <th class="px-4 py-3 text-right">Cash/UPI</th>
+                                <th class="px-4 py-3 text-right">Credit Issued</th>
+                                <th class="px-4 py-3 text-right">Collected</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rep-staff-table" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Bills Log -->
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100">
+                    <h3 class="font-bold text-slate-900 text-sm">Recent Bills (Tap to View / Share)</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold uppercase text-slate-500">
+                                <th class="px-4 py-2.5">Bill #</th>
+                                <th class="px-4 py-2.5">Date</th>
+                                <th class="px-4 py-2.5">Staff</th>
+                                <th class="px-4 py-2.5">Mode</th>
+                                <th class="px-4 py-2.5 text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rep-bills-table" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- ==================== -->
+        <!-- TAB 6: SETTINGS      -->
+        <!-- ==================== -->
+        <main id="tab-settings" class="tab-content hidden max-w-2xl w-full mx-auto p-3 sm:p-6 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm space-y-4">
+                <h2 class="text-lg font-extrabold text-slate-900">Store & Staff Settings</h2>
+                <p class="text-xs text-slate-500">Changes are saved on this phone.</p>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Store Name</label>
+                        <input type="text" id="set-store-name" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Store Address</label>
+                        <input type="text" id="set-store-address" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Owner Phone / WhatsApp</label>
+                        <input type="tel" id="set-store-phone" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-sm text-emerald-800">Staff Profiles & 4-Digit PINs</h3>
+                        <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Owner Locked</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Owner Name</label>
+                            <input type="text" id="set-staff-0" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Owner PIN</label>
+                            <input type="password" inputmode="numeric" maxlength="4" id="set-pin-0" placeholder="4 digits" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm font-mono tracking-widest">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Worker 1 Name</label>
+                            <input type="text" id="set-staff-1" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Worker 1 PIN</label>
+                            <input type="password" inputmode="numeric" maxlength="4" id="set-pin-1" placeholder="4 digits" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm font-mono tracking-widest">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Worker 2 Name</label>
+                            <input type="text" id="set-staff-2" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Worker 2 PIN</label>
+                            <input type="password" inputmode="numeric" maxlength="4" id="set-pin-2" placeholder="4 digits" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm font-mono tracking-widest">
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="saveStoreSettings()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm cursor-pointer">
+                    Save Settings
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-100 p-5 shadow-sm space-y-3">
+                <h3 class="font-bold text-sm text-slate-900">Full Backup</h3>
+                <p class="text-xs text-slate-500">Download a complete JSON copy of your products, bills, customers, and expenses.</p>
+                <button onclick="exportFullJSON()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">
+                    💾 Download Full Backup (JSON)
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== -->
+    <!-- MOBILE BOTTOM NAV    -->
+    <!-- ==================== -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 grid grid-cols-6 shadow-lg">
+        <button onclick="switchTab('billing')" id="mnav-billing" class="mnav-btn py-2 flex flex-col items-center gap-0.5 text-emerald-700 font-bold cursor-pointer">
+            <span class="text-lg">🧾</span><span class="text-[9px]">Bill</span>
+        </button>
+        <button onclick="switchTab('stock')" id="mnav-stock" class="mnav-btn py-2 flex flex-col items-center gap-0.5 text-slate-400 font-medium cursor-pointer">
+            <span class="text-lg">📦</span><span class="text-[9px]">Stock</span>
+        </button>
+        <button onclick="switchTab('udhaar')" id="mnav-udhaar" class="mnav-btn py-2 flex flex-col items-center gap-0.5 text-slate-400 font-medium cursor-pointer">
+            <span class="text-lg">🤝</span><span class="text-[9px]">Udhaar</span>
+        </button>
+        <button onclick="switchTab('expenses')" id="mnav-expenses" class="mnav-btn py-2 flex flex-col items-center gap-0.5 text-slate-400 font-medium cursor-pointer">
+            <span class="text-lg">💸</span><span class="text-[9px]">Expense</span>
+        </button>
+        <button onclick="switchTab('reports')" id="mnav-reports" class="mnav-btn py-2 flex flex-col items-center gap-0.5 text-slate-400 font-medium cursor-pointer">
+            <span class="text-lg">📊</span><span class="text-[9px]">Reports</span>
+        </button>
+        <button onclick="switchTab('settings')" id="mnav-settings" class="mnav-btn py-2 flex flex-col items-center gap-0.5 text-slate-400 font-medium cursor-pointer">
+            <span class="text-lg">⚙️</span><span class="text-[9px]">Settings</span>
+        </button>
+    </nav>
+
+    <!-- ==================== -->
+    <!-- MODALS               -->
+    <!-- ==================== -->
+
+    <!-- Checkout Modal -->
+    <div id="modal-checkout" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-lg text-slate-900">Complete Bill</h3>
+                    <p class="text-[11px] text-emerald-700 font-semibold">Billing Staff: <span id="chk-staff-label"></span></p>
+                </div>
+                <button onclick="closeModal('modal-checkout')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600 cursor-pointer">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div id="checkout-items-list" class="space-y-2 max-h-44 overflow-y-auto"></div>
+                <div class="flex items-center justify-between text-xl font-extrabold border-t border-slate-100 pt-3">
+                    <span>Grand Total</span>
+                    <span class="text-emerald-700" id="checkout-total">₹0</span>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-500 mb-2">Payment Mode</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="setPaymentMode('Cash')" id="pay-Cash" class="py-2.5 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-50 text-emerald-800 cursor-pointer">💵 Cash</button>
+                        <button type="button" onclick="setPaymentMode('UPI')" id="pay-UPI" class="py-2.5 rounded-xl text-xs font-bold border-2 border-slate-200 text-slate-600 cursor-pointer">📱 PhonePe/UPI</button>
+                        <button type="button" onclick="setPaymentMode('Udhaar')" id="pay-Udhaar" class="py-2.5 rounded-xl text-xs font-bold border-2 border-slate-200 text-slate-600 cursor-pointer">🤝 Udhaar</button>
+                    </div>
+                </div>
+                <div id="checkout-udhaar-section" class="hidden space-y-2.5 bg-amber-50 p-3.5 rounded-xl border border-amber-200">
+                    <label class="block text-xs font-bold text-amber-900">Select Customer for Credit</label>
+                    <select id="checkout-customer-select" onchange="toggleNewUdhaarFields()" class="w-full px-3 py-2 bg-white border border-amber-300 rounded-lg text-sm">
+                        <option value="new">+ Add New Customer</option>
+                    </select>
+                    <div id="new-udhaar-fields" class="space-y-2 pt-1">
+                        <input type="text" id="new-udhaar-name" placeholder="Customer Name *" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
+                        <input type="tel" id="new-udhaar-phone" placeholder="Phone Number (10 digits)" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm">
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 border-t border-slate-100 bg-slate-50">
+                <button onclick="finalizeBill()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-xl text-base shadow-md cursor-pointer">
+                    ✓ Save Bill & Update Stock
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="modal-receipt" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl">
+            <div id="receipt-print-area" class="p-5 space-y-3">
+                <div class="text-center border-b border-dashed border-slate-300 pb-3">
+                    <h3 class="font-extrabold text-lg text-slate-900" id="rec-store-name"></h3>
+                    <p class="text-[11px] text-slate-500" id="rec-store-addr"></p>
+                    <p class="text-xs font-semibold text-slate-700 mt-1" id="rec-meta"></p>
+                    <p class="text-[11px] font-bold text-emerald-700 mt-0.5" id="rec-staff"></p>
+                </div>
+                <div id="rec-items" class="space-y-1.5 text-sm"></div>
+                <div class="border-t border-dashed border-slate-300 pt-2.5 flex justify-between font-extrabold text-base">
+                    <span>Total Bill</span>
+                    <span id="rec-total">₹0</span>
+                </div>
+                <div class="text-xs text-center text-slate-700 bg-slate-100 rounded-lg py-1.5 font-semibold" id="rec-pay-mode"></div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex gap-2">
+                <button onclick="shareReceiptWhatsApp()" class="flex-1 bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">💬 WhatsApp</button>
+                <button onclick="window.print()" class="bg-slate-800 text-white font-bold px-4 py-2.5 rounded-xl text-xs cursor-pointer">🖨️ Print</button>
+                <button onclick="closeModal('modal-receipt')" class="bg-slate-200 text-slate-800 font-bold px-4 py-2.5 rounded-xl text-xs cursor-pointer">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add / Edit Product Modal (Owner Only) -->
+    <div id="modal-product" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-end sm:items-center justify-center">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-lg" id="prod-modal-title">Add New Item</h3>
+                <button onclick="closeModal('modal-product')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600 cursor-pointer">✕</button>
+            </div>
+            <input type="hidden" id="prod-doc-id">
+            <input type="text" id="prod-name" placeholder="Item Name (e.g., Fortune Oil 1L) *" class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+            <div class="grid grid-cols-2 gap-2.5">
+                <select id="prod-category" class="px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white">
+                    <option value="Grains & Dal">Grains & Dal</option>
+                    <option value="Oil & Spices">Oil & Spices</option>
+                    <option value="Dairy">Dairy</option>
+                    <option value="Snacks & Drinks">Snacks & Drinks</option>
+                    <option value="Household">Household</option>
+                </select>
+                <input type="text" id="prod-unit" placeholder="Unit (kg, pkt, L, pcs)" class="px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm">
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-500">Purchase Cost (₹)</label>
+                    <input type="number" id="prod-cost" placeholder="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-500">Selling Price (₹) *</label>
+                    <input type="number" id="prod-price" placeholder="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-500">Current Stock Qty</label>
+                    <input type="number" id="prod-stock" placeholder="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-500">Low Stock Alert At</label>
+                    <input type="number" id="prod-threshold" value="5" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm">
+                </div>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button onclick="saveProduct()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm cursor-pointer">
+                    Save Product
+                </button>
+                <button onclick="deleteProduct()" id="btn-delete-prod" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold px-4 py-3 rounded-xl text-sm cursor-pointer">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Restock Modal -->
+    <div id="modal-restock" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-2xl p-5 space-y-3 shadow-2xl">
+            <h3 class="font-bold text-base" id="restock-title">Restock Item</h3>
+            <input type="hidden" id="restock-doc-id">
+            <input type="number" id="restock-qty" placeholder="Quantity added (e.g., 10)" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm">
+            <label class="flex items-center gap-2 text-xs text-slate-700">
+                <input type="checkbox" id="restock-log-exp" checked class="w-4 h-4 accent-emerald-600">
+                Log purchase cost as Expense
+            </label>
+            <div class="flex gap-2">
+                <button onclick="confirmRestock()" class="flex-1 bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">Add Stock</button>
+                <button onclick="closeModal('modal-restock')" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs cursor-pointer">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer History Modal -->
+    <div id="modal-cust-history" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl overflow-hidden shadow-2xl max-h-[85vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base" id="chist-name">Customer History</h3>
+                    <p class="text-xs font-semibold text-amber-700" id="chist-balance">Pending: ₹0</p>
+                </div>
+                <button onclick="closeModal('modal-cust-history')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600 cursor-pointer">✕</button>
+            </div>
+            <div id="chist-list" class="p-4 overflow-y-auto space-y-2 text-sm flex-1"></div>
+        </div>
+    </div>
+
+    <!-- Record Udhaar Payment Modal -->
+    <div id="modal-udhaar-pay" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-2xl p-5 space-y-3 shadow-2xl">
+            <h3 class="font-bold text-base" id="upay-title">Record Payment</h3>
+            <p class="text-xs text-slate-500" id="upay-balance">Pending: ₹0</p>
+            <input type="hidden" id="upay-cust-id">
+            <input type="number" id="upay-amount" placeholder="Amount received (₹)" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm">
+            <select id="upay-mode" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white">
+                <option value="Cash">💵 Cash</option>
+                <option value="UPI">📱 PhonePe / UPI</option>
+            </select>
+            <div class="flex gap-2">
+                <button onclick="confirmUdhaarPayment()" class="flex-1 bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">Save Payment</button>
+                <button onclick="closeModal('modal-udhaar-pay')" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs cursor-pointer">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Customer Modal -->
+    <div id="modal-add-customer" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-2xl p-5 space-y-3 shadow-2xl">
+            <h3 class="font-bold text-base">Add Udhaar Customer</h3>
+            <input type="text" id="cust-new-name" placeholder="Customer Name *" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm">
+            <input type="tel" id="cust-new-phone" placeholder="Phone Number" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm">
+            <input type="number" id="cust-new-bal" placeholder="Opening Balance (₹)" value="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm">
+            <div class="flex gap-2">
+                <button onclick="saveNewCustomer()" class="flex-1 bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">Add Customer</button>
+                <button onclick="closeModal('modal-add-customer')" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs cursor-pointer">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Expense Modal -->
+    <div id="modal-expense" class="fixed inset-0 bg-slate-900/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-2xl p-5 space-y-3 shadow-2xl">
+            <h3 class="font-bold text-base">Log Shop Expense</h3>
+            <select id="exp-category" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white">
+                <option value="Wholesale Restock">Wholesale Restock</option>
+                <option value="Electricity">Electricity Bill</option>
+                <option value="Transport">Transport / Bhada</option>
+                <option value="Tea & Snacks">Tea & Snacks</option>
+                <option value="Misc">Misc / Other</option>
+            </select>
+            <input type="number" id="exp-amount" placeholder="Amount (₹) *" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm">
+            <input type="text" id="exp-note" placeholder="Note / Description" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm">
+            <div class="flex gap-2">
+                <button onclick="saveExpense()" class="flex-1 bg-rose-600 text-white font-bold py-2.5 rounded-xl text-xs cursor-pointer">Save Expense</button>
+                <button onclick="closeModal('modal-expense')" class="bg-slate-200 text-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs cursor-pointer">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4-Digit PIN Shift Switch / Owner Lock Modal -->
+    <div id="modal-pin" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[55] hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="font-extrabold text-base text-slate-900" id="pin-modal-title">Switch Shift / Unlock</h3>
+                    <p class="text-[11px] text-slate-500" id="pin-modal-subtitle">Select staff & enter 4-digit PIN</p>
+                </div>
+                <button onclick="closeModal('modal-pin')" class="w-8 h-8 rounded-full bg-slate-100 font-bold text-slate-600 cursor-pointer">✕</button>
+            </div>
+
+            <div id="pin-staff-picker" class="grid grid-cols-3 gap-1.5"></div>
+
+            <div class="flex flex-col items-center gap-2 py-1">
+                <div id="pin-dots" class="flex items-center justify-center gap-4">
+                    <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition"></span>
+                    <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition"></span>
+                    <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition"></span>
+                    <span class="pin-dot w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition"></span>
+                </div>
+                <p id="pin-error-msg" class="text-xs font-bold text-rose-600 h-4"></p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+                <button type="button" onclick="pinPress('1')" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">1</button>
+                <button type="button" onclick="pinPress('2')" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">2</button>
+                <button type="button" onclick="pinPress('3')" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">3</button>
+                <button type="button" onclick="pinPress('4')" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">4</button>
+                <button type="button" onclick="pinPress('5')" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">5</button>
+                <button type="button" onclick="pinPress('6')" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">6</button>
+                <button type="button" onclick="pinPress('7')" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">7</button>
+                <button type="button" onclick="pinPress('8')" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">8</button>
+                <button type="button" onclick="pinPress('9')" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">9</button>
+                <button type="button" onclick="pinClear()" class="h-12 rounded-2xl bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 transition cursor-pointer">Clear</button>
+                <button type="button" onclick="pinPress('0')" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-lg font-extrabold text-slate-900 transition cursor-pointer">0</button>
+                <button type="button" onclick="pinBackspace()" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-base font-bold text-slate-700 transition cursor-pointer">⌫</button>
+            </div>
+
+            <button type="button" onclick="closeModal('modal-pin')" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs cursor-pointer">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <!-- ==================== -->
+    <!-- FIREBASE MODULE      -->
+    <!-- ==================== -->
+    <script type="module">
+        // ---- On-device storage (replaces Firebase) ----
+        const KEY = 'kirana-data-v1';
+        const store = JSON.parse(localStorage.getItem(KEY) || '{}');
+        const listeners = [];
+        const collection = (db, ...p) => ({ type: 'col', path: p.join('/') });
+        const doc = (db, ...p) => ({ type: 'doc', id: p.pop(), path: p.join('/') });
+        const table = path => store[path] || (store[path] = {});
+        const copy = v => JSON.parse(JSON.stringify(v));
+        const snapshot = ref => {
+            if (ref.type === 'doc') {
+                const v = table(ref.path)[ref.id];
+                return { id: ref.id, exists: () => v !== undefined, data: () => copy(v) };
+            }
+            const docs = Object.entries(table(ref.path)).map(([id, v]) => ({ id, data: () => copy(v) }));
+            return { docs, empty: docs.length === 0 };
+        };
+        function commit(path, id, value) {
+            const t = table(path), old = t[id];
+            if (value === undefined) delete t[id]; else t[id] = copy(value);
+            try { localStorage.setItem(KEY, JSON.stringify(store)); }
+            catch (e) {
+                if (old === undefined) delete t[id]; else t[id] = old;
+                alert('Could not save! Phone storage is full or blocked.');
+                throw e;
+            }
+            listeners.filter(l => l.ref.path === path).forEach(l => l.cb(snapshot(l.ref)));
+        }
+        async function addDoc(col, data) {
+            const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+            commit(col.path, id, data);
+            return { id };
+        }
+        async function setDoc(ref, data, opt) {
+            commit(ref.path, ref.id, opt && opt.merge ? { ...table(ref.path)[ref.id], ...data } : data);
+        }
+        async function updateDoc(ref, data) {
+            commit(ref.path, ref.id, { ...table(ref.path)[ref.id], ...data });
+        }
+        async function deleteDoc(ref) { commit(ref.path, ref.id, undefined); }
+        async function getDocs(col) { return snapshot(col); }
+        function onSnapshot(ref, cb) { listeners.push({ ref, cb }); cb(snapshot(ref)); }
+        const db = {};
+        const appId = 'default-app-id';
+
+        // RULE 1: Strict public shared shop paths
+        const basePath = ['artifacts', appId, 'public', 'data'];
+        const colProducts = collection(db, ...basePath, 'products');
+        const colBills = collection(db, ...basePath, 'bills');
+        const colCustomers = collection(db, ...basePath, 'customers');
+        const colExpenses = collection(db, ...basePath, 'expenses');
+        const docSettings = doc(db, ...basePath, 'settings', 'shop');
+
+        const DEFAULT_PROFILES = [
+            { id: "owner", name: "Owner (Luv)", role: "owner", pin: "1234" },
+            { id: "worker1", name: "Worker 1", role: "worker", pin: "1111" },
+            { id: "worker2", name: "Worker 2", role: "worker", pin: "2222" }
+        ];
+
+        window.state = {
+            user: null,
+            settings: {
+                storeName: "Malik Kirana Store",
+                address: "Main Chowk, Village Road",
+                phone: "919876543210",
+                staffNames: ["Owner (Luv)", "Worker 1", "Worker 2"],
+                staffProfiles: DEFAULT_PROFILES
+            },
+            activeStaffId: "owner",
+            activeStaff: "Owner (Luv)",
+            activeRole: "owner",
+            products: [],
+            bills: [],
+            customers: [],
+            expenses: [],
+            posCart: {},
+            posCategory: "All",
+            stockFilter: "all",
+            paymentMode: "Cash",
+            lastReceiptBill: null
+        };
+
+        function setSyncStatus(synced, text) {
+            document.querySelectorAll('.sync-dot').forEach(dot => {
+                dot.className = `w-2 h-2 rounded-full sync-dot ${synced ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}`;
+            });
+            document.querySelectorAll('.sync-text').forEach(el => el.textContent = text);
+        }
+
+        async function seedIfEmpty() {
+            const snap = await getDocs(colProducts);
+            if (!snap.empty) return;
+            const samples = [
+                { name: "Chakki Fresh Atta 5kg", category: "Grains & Dal", unit: "pkt", cost: 195, price: 225, stock: 15, threshold: 5 },
+                { name: "Fortune Mustard Oil 1L", category: "Oil & Spices", unit: "L", cost: 138, price: 155, stock: 10, threshold: 4 },
+                { name: "Sugar (Cheeni) 1kg", category: "Grains & Dal", unit: "kg", cost: 40, price: 46, stock: 25, threshold: 8 },
+                { name: "Toor Dal 1kg", category: "Grains & Dal", unit: "kg", cost: 125, price: 145, stock: 3, threshold: 5 },
+                { name: "Tata Salt 1kg", category: "Oil & Spices", unit: "pkt", cost: 24, price: 28, stock: 20, threshold: 6 },
+                { name: "Amul Milk 500ml", category: "Dairy", unit: "pkt", cost: 31, price: 34, stock: 0, threshold: 6 },
+                { name: "Parle-G Gold", category: "Snacks & Drinks", unit: "pkt", cost: 16, price: 20, stock: 4, threshold: 10 },
+                { name: "Surf Excel 1kg", category: "Household", unit: "pkt", cost: 118, price: 135, stock: 8, threshold: 4 }
+            ];
+            for (const item of samples) {
+                await addDoc(colProducts, item);
+            }
+            await setDoc(docSettings, window.state.settings, { merge: true });
+        }
+
+        // RULE 3: Authenticate FIRST before attaching listeners
+        async function initApp() {
+            try {
+                document.getElementById('sidebar-uid').textContent = 'This phone';
+
+                await seedIfEmpty();
+                setSyncStatus(true, "Saved on phone");
+
+                onSnapshot(docSettings, (snap) => {
+                    if (snap.exists()) {
+                        window.state.settings = { ...window.state.settings, ...snap.data() };
+                        if (!Array.isArray(window.state.settings.staffProfiles) || window.state.settings.staffProfiles.length < 3) {
+                            const names = window.state.settings.staffNames || ["Owner (Luv)", "Worker 1", "Worker 2"];
+                            window.state.settings.staffProfiles = [
+                                { id: "owner", name: names[0] || "Owner (Luv)", role: "owner", pin: "1234" },
+                                { id: "worker1", name: names[1] || "Worker 1", role: "worker", pin: "1111" },
+                                { id: "worker2", name: names[2] || "Worker 2", role: "worker", pin: "2222" }
+                            ];
+                        }
+                        const matched = window.state.settings.staffProfiles.find(p => p.id === window.state.activeStaffId)
+                            || window.state.settings.staffProfiles[0];
+                        window.state.activeStaffId = matched.id;
+                        window.state.activeStaff = matched.name;
+                        window.state.activeRole = matched.role;
+                    }
+                    window.renderSettingsUI();
+                }, (err) => console.error("Settings sync error:", err));
+
+                onSnapshot(colProducts, (snap) => {
+                    window.state.products = snap.docs.map(d => ({ docId: d.id, ...d.data() }))
+                        .sort((a, b) => a.name.localeCompare(b.name));
+                    window.renderPosCategories();
+                    window.renderPosProducts();
+                    window.renderStockList();
+                    window.updateLowStockBadge();
+                }, (err) => console.error("Products sync error:", err));
+
+                onSnapshot(colBills, (snap) => {
+                    window.state.bills = snap.docs.map(d => ({ docId: d.id, ...d.data() }))
+                        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    window.renderPosKPIs();
+                    window.renderReports();
+                }, (err) => console.error("Bills sync error:", err));
+
+                onSnapshot(colCustomers, (snap) => {
+                    window.state.customers = snap.docs.map(d => ({ docId: d.id, ...d.data() }))
+                        .sort((a, b) => (b.balance || 0) - (a.balance || 0));
+                    window.renderUdhaarList();
+                    window.renderReports();
+                }, (err) => console.error("Customers sync error:", err));
+
+                onSnapshot(colExpenses, (snap) => {
+                    window.state.expenses = snap.docs.map(d => ({ docId: d.id, ...d.data() }))
+                        .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                    window.renderExpensesList();
+                    window.renderReports();
+                }, (err) => console.error("Expenses sync error:", err));
+
+            } catch (err) {
+                console.error("Auth/Init Error:", err);
+                setSyncStatus(false, "Storage Error");
+                window.showToast("Could not open saved data.");
+            }
+        }
+
+        window.fb = { colProducts, colBills, colCustomers, colExpenses, docSettings, db, basePath, addDoc, updateDoc, deleteDoc, setDoc, doc };
+
+        const now = new Date();
+        document.getElementById("report-month-picker").value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        initApp();
+    </script>
+
+    <!-- ==================== -->
+    <!-- UI & LOGIC SCRIPT    -->
+    <!-- ==================== -->
+    <script>
+        function todayStr() { return new Date().toISOString().split("T")[0]; }
+
+        function showToast(msg) {
+            const t = document.getElementById("toast");
+            t.textContent = msg;
+            t.classList.remove("opacity-0");
+            setTimeout(() => t.classList.add("opacity-0"), 2400);
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
+
+        // --- Navigation ---
+        function switchTab(tab) {
+            if ((tab === "reports" || tab === "settings") && window.state.activeRole !== "owner") {
+                requireOwnerPin(() => switchTab(tab), `Owner PIN required to open ${tab === 'reports' ? 'Reports' : 'Settings'}`);
+                return;
+            }
+            document.querySelectorAll(".tab-content").forEach(el => el.classList.add("hidden"));
+            document.getElementById(`tab-${tab}`).classList.remove("hidden");
+
+            document.querySelectorAll(".dnav-btn").forEach(btn => {
+                btn.className = "dnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition cursor-pointer";
+            });
+            const dActive = document.getElementById(`dnav-${tab}`);
+            if (dActive) dActive.className = "dnav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 text-emerald-800 border border-emerald-100 transition cursor-pointer";
+
+            document.querySelectorAll(".mnav-btn").forEach(btn => {
+                btn.className = "mnav-btn py-2 flex flex-col items-center gap-0.5 text-slate-400 font-medium cursor-pointer";
+            });
+            const mActive = document.getElementById(`mnav-${tab}`);
+            if (mActive) mActive.className = "mnav-btn py-2 flex flex-col items-center gap-0.5 text-emerald-700 font-bold cursor-pointer";
+        }
+
+        // --- PIN Keypad & Role Protection ---
+        let pinState = { targetId: "owner", input: "", onSuccess: null, ownerOnly: false };
+
+        function getStaffProfiles() {
+            const profiles = window.state.settings.staffProfiles;
+            if (Array.isArray(profiles) && profiles.length >= 3) return profiles;
+            const names = window.state.settings.staffNames || ["Owner (Luv)", "Worker 1", "Worker 2"];
+            return [
+                { id: "owner", name: names[0] || "Owner (Luv)", role: "owner", pin: "1234" },
+                { id: "worker1", name: names[1] || "Worker 1", role: "worker", pin: "1111" },
+                { id: "worker2", name: names[2] || "Worker 2", role: "worker", pin: "2222" }
+            ];
+        }
+
+        function updateActiveStaffUI() {
+            const isOwner = window.state.activeRole === "owner";
+            document.getElementById("active-staff-label").textContent = window.state.activeStaff;
+            document.getElementById("desk-cart-staff").textContent = window.state.activeStaff;
+            const badge = document.getElementById("role-badge");
+            badge.textContent = isOwner ? "Owner Mode" : "Worker Mode";
+            badge.className = isOwner
+                ? "hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800"
+                : "hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800";
+        }
+
+        function openShiftSwitchModal() {
+            pinState = { targetId: window.state.activeStaffId || "owner", input: "", onSuccess: null, ownerOnly: false };
+            document.getElementById("pin-modal-title").textContent = "Switch Shift / Unlock";
+            document.getElementById("pin-modal-subtitle").textContent = "Select staff member & enter 4-digit PIN";
+            document.getElementById("pin-error-msg").textContent = "";
+            renderPinStaffPicker();
+            renderPinDots();
+            document.getElementById("modal-pin").classList.remove("hidden");
+        }
+
+        function requireOwnerPin(callback, subtitle = "Enter Owner 4-digit PIN to continue") {
+            pinState = { targetId: "owner", input: "", onSuccess: callback, ownerOnly: true };
+            document.getElementById("pin-modal-title").textContent = "Owner Verification";
+            document.getElementById("pin-modal-subtitle").textContent = subtitle;
+            document.getElementById("pin-error-msg").textContent = "";
+            renderPinStaffPicker();
+            renderPinDots();
+            document.getElementById("modal-pin").classList.remove("hidden");
+        }
+
+        function renderPinStaffPicker() {
+            const profiles = getStaffProfiles();
+            document.getElementById("pin-staff-picker").innerHTML = profiles.map(p => {
+                const selected = p.id === pinState.targetId;
+                const disabled = pinState.ownerOnly && p.role !== "owner";
+                return `
+                    <button type="button" ${disabled ? 'disabled' : `onclick="selectPinTarget('${p.id}')"`}
+                        class="px-2 py-2 rounded-xl text-xs font-bold border transition truncate ${
+                            selected
+                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                                : (disabled ? 'bg-slate-50 text-slate-300 border-slate-100 cursor-not-allowed' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-emerald-50 cursor-pointer')
+                        }">
+                        ${p.role === 'owner' ? '👑 ' : '👤 '}${p.name.split(' ')[0]}
+                    </button>
+                `;
+            }).join("");
+        }
+
+        function selectPinTarget(id) {
+            pinState.targetId = id;
+            pinState.input = "";
+            document.getElementById("pin-error-msg").textContent = "";
+            renderPinStaffPicker();
+            renderPinDots();
+        }
+
+        function renderPinDots() {
+            document.querySelectorAll("#pin-dots .pin-dot").forEach((dot, idx) => {
+                dot.className = idx < pinState.input.length
+                    ? "pin-dot w-4 h-4 rounded-full border-2 border-emerald-600 bg-emerald-600 transition"
+                    : "pin-dot w-4 h-4 rounded-full border-2 border-slate-300 bg-transparent transition";
+            });
+        }
+
+        function pinPress(digit) {
+            if (pinState.input.length >= 4) return;
+            pinState.input += digit;
+            document.getElementById("pin-error-msg").textContent = "";
+            renderPinDots();
+            if (pinState.input.length === 4) setTimeout(verifyPin, 120);
+        }
+
+        function pinBackspace() {
+            pinState.input = pinState.input.slice(0, -1);
+            renderPinDots();
+        }
+
+        function pinClear() {
+            pinState.input = "";
+            renderPinDots();
+        }
+
+        function verifyPin() {
+            const target = getStaffProfiles().find(p => p.id === pinState.targetId);
+            if (!target) return;
+            if (pinState.input === String(target.pin)) {
+                window.state.activeStaffId = target.id;
+                window.state.activeStaff = target.name;
+                window.state.activeRole = target.role;
+                updateActiveStaffUI();
+                closeModal("modal-pin");
+                showToast(`Unlocked: ${target.name} (${target.role === 'owner' ? 'Owner' : 'Worker'})`);
+                if (typeof pinState.onSuccess === "function") {
+                    const cb = pinState.onSuccess;
+                    pinState.onSuccess = null;
+                    cb();
+                }
+            } else {
+                const wrap = document.getElementById("pin-dots");
+                wrap.classList.remove("pin-shake");
+                void wrap.offsetWidth;
+                wrap.classList.add("pin-shake");
+                document.getElementById("pin-error-msg").textContent = "Wrong PIN! Try again.";
+                pinState.input = "";
+                renderPinDots();
+            }
+        }
+
+        // --- Settings ---
+        function renderSettingsUI() {
+            const s = window.state.settings;
+            document.getElementById("sidebar-store-name").textContent = s.storeName;
+            document.getElementById("mobile-store-name").textContent = s.storeName;
+            document.getElementById("set-store-name").value = s.storeName || "";
+            document.getElementById("set-store-address").value = s.address || "";
+            document.getElementById("set-store-phone").value = s.phone || "";
+            const profiles = getStaffProfiles();
+            document.getElementById("set-staff-0").value = profiles[0]?.name || "Owner (Luv)";
+            document.getElementById("set-pin-0").value = profiles[0]?.pin || "1234";
+            document.getElementById("set-staff-1").value = profiles[1]?.name || "Worker 1";
+            document.getElementById("set-pin-1").value = profiles[1]?.pin || "1111";
+            document.getElementById("set-staff-2").value = profiles[2]?.name || "Worker 2";
+            document.getElementById("set-pin-2").value = profiles[2]?.pin || "2222";
+            updateActiveStaffUI();
+        }
+
+        async function saveStoreSettings() {
+            if (!window.state.user) return;
+            if (window.state.activeRole !== "owner") {
+                requireOwnerPin(saveStoreSettings, "Owner PIN required to save settings");
+                return;
+            }
+            const pin0 = (document.getElementById("set-pin-0").value || "").trim();
+            const pin1 = (document.getElementById("set-pin-1").value || "").trim();
+            const pin2 = (document.getElementById("set-pin-2").value || "").trim();
+            if (!/^\d{4}$/.test(pin0) || !/^\d{4}$/.test(pin1) || !/^\d{4}$/.test(pin2)) {
+                return showToast("Every staff PIN must be 4 digits!");
+            }
+            const staffProfiles = [
+                { id: "owner", name: document.getElementById("set-staff-0").value.trim() || "Owner", role: "owner", pin: pin0 },
+                { id: "worker1", name: document.getElementById("set-staff-1").value.trim() || "Worker 1", role: "worker", pin: pin1 },
+                { id: "worker2", name: document.getElementById("set-staff-2").value.trim() || "Worker 2", role: "worker", pin: pin2 }
+            ];
+            await window.fb.setDoc(window.fb.docSettings, {
+                storeName: document.getElementById("set-store-name").value.trim() || "Kirana Store",
+                address: document.getElementById("set-store-address").value.trim(),
+                phone: document.getElementById("set-store-phone").value.trim(),
+                staffNames: staffProfiles.map(p => p.name),
+                staffProfiles
+            }, { merge: true });
+            showToast("Settings & PINs saved!");
+        }
+
+        // --- POS & Billing ---
+        function renderPosKPIs() {
+            const today = todayStr();
+            const todayBills = window.state.bills.filter(b => b.date === today);
+            let total = 0, cashUpi = 0, udhaar = 0;
+            todayBills.forEach(b => {
+                total += Number(b.totalAmount || 0);
+                if (b.paymentMode === "Udhaar") udhaar += Number(b.totalAmount || 0);
+                else cashUpi += Number(b.totalAmount || 0);
+            });
+            document.getElementById("pos-kpi-sales").textContent = `₹${total}`;
+            document.getElementById("pos-kpi-cashupi").textContent = `₹${cashUpi}`;
+            document.getElementById("pos-kpi-udhaar").textContent = `₹${udhaar}`;
+            document.getElementById("pos-kpi-bills").textContent = todayBills.length;
+        }
+
+        function renderPosCategories() {
+            const cats = ["All", ...new Set(window.state.products.map(p => p.category))];
+            document.getElementById("pos-categories").innerHTML = cats.map(c => `
+                <button onclick="window.state.posCategory='${c}'; renderPosCategories(); renderPosProducts();"
+                    class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer ${window.state.posCategory === c ? 'bg-emerald-600 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200'}">
+                    ${c}
+                </button>
+            `).join("");
+        }
+
+        function renderPosProducts() {
+            const q = (document.getElementById("pos-search").value || "").trim().toLowerCase();
+            const list = window.state.products.filter(p =>
+                (window.state.posCategory === "All" || p.category === window.state.posCategory) &&
+                p.name.toLowerCase().includes(q)
+            );
+            document.getElementById("pos-product-grid").innerHTML = list.map(p => {
+                const qty = window.state.posCart[p.docId] || 0;
+                const out = p.stock <= 0;
+                const low = p.stock > 0 && p.stock <= p.threshold;
+                return `
+                    <div class="bg-white rounded-2xl p-3 border ${out ? 'border-rose-200 opacity-75' : (low ? 'border-amber-200' : 'border-slate-100')} shadow-sm flex flex-col justify-between">
+                        <div>
+                            <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full ${out ? 'bg-rose-50 text-rose-700' : (low ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700')}">
+                                ${out ? 'Out of Stock' : `Stock: ${p.stock}`}
+                            </span>
+                            <h3 class="font-bold text-slate-900 text-sm mt-1.5 leading-snug">${p.name}</h3>
+                            <p class="text-xs text-slate-500">₹${p.price} / ${p.unit}</p>
+                        </div>
+                        <div class="mt-3">
+                            ${qty === 0 ? `
+                                <button onclick="posAdd('${p.docId}')" ${out ? 'disabled' : ''} class="w-full py-2 rounded-xl text-xs font-bold ${out ? 'bg-slate-100 text-slate-400' : 'bg-emerald-600 hover:bg-emerald-700 text-white active:scale-95 cursor-pointer'}">
+                                    ${out ? 'No Stock' : '+ Add'}
+                                </button>
+                            ` : `
+                                <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl overflow-hidden">
+                                    <button onclick="posQty('${p.docId}', -1)" class="px-3 py-1.5 font-bold text-emerald-800 cursor-pointer">−</button>
+                                    <span class="font-extrabold text-sm text-emerald-950">${qty}</span>
+                                    <button onclick="posQty('${p.docId}', 1)" class="px-3 py-1.5 font-bold text-emerald-800 cursor-pointer">+</button>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join("") || `<div class="col-span-full text-center py-10 text-xs text-slate-400">No items found.</div>`;
+            updateCartUI();
+        }
+
+        function posAdd(docId) {
+            const p = window.state.products.find(x => x.docId === docId);
+            if (!p || p.stock <= 0) return showToast("Item out of stock!");
+            window.state.posCart[docId] = 1;
+            renderPosProducts();
+        }
+
+        function posQty(docId, delta) {
+            const p = window.state.products.find(x => x.docId === docId);
+            const next = (window.state.posCart[docId] || 0) + delta;
+            if (next <= 0) delete window.state.posCart[docId];
+            else if (next > p.stock) showToast(`Only ${p.stock} left in stock!`);
+            else window.state.posCart[docId] = next;
+            renderPosProducts();
+        }
+
+        function updateCartUI() {
+            const entries = Object.entries(window.state.posCart);
+            let count = 0, total = 0;
+            const lines = [];
+            entries.forEach(([docId, q]) => {
+                const p = window.state.products.find(x => x.docId === docId);
+                if (!p) return;
+                count += q;
+                total += p.price * q;
+                lines.push(`<div class="flex justify-between items-center">
+                    <span class="truncate pr-2 text-slate-700 font-medium">${p.name} × ${q}</span>
+                    <span class="font-bold text-slate-900 shrink-0">₹${p.price * q}</span>
+                </div>`);
+            });
+            document.getElementById("pos-cart-bar").classList.toggle("hidden", entries.length === 0);
+            document.getElementById("pos-bar-count").textContent = `${count} item${count > 1 ? 's' : ''} • ${window.state.activeStaff}`;
+            document.getElementById("pos-bar-total").textContent = `₹${total}`;
+            document.getElementById("desk-cart-items").innerHTML = lines.length ? lines.join("") : `<p class="text-xs text-slate-400 text-center py-6">Tap items on the left to add to bill.</p>`;
+            document.getElementById("desk-cart-total").textContent = `₹${total}`;
+            document.getElementById("desk-checkout-btn").disabled = entries.length === 0;
+        }
+
+        function openCheckoutModal() {
+            const entries = Object.entries(window.state.posCart);
+            if (!entries.length) return;
+            document.getElementById("chk-staff-label").textContent = window.state.activeStaff;
+            let total = 0;
+            document.getElementById("checkout-items-list").innerHTML = entries.map(([docId, q]) => {
+                const p = window.state.products.find(x => x.docId === docId);
+                total += p.price * q;
+                return `<div class="flex justify-between text-sm"><span class="text-slate-700">${p.name} × ${q}</span><span class="font-bold">₹${p.price * q}</span></div>`;
+            }).join("");
+            document.getElementById("checkout-total").textContent = `₹${total}`;
+            document.getElementById("checkout-customer-select").innerHTML = `<option value="new">+ Add New Customer</option>` +
+                window.state.customers.map(c => `<option value="${c.docId}">${c.name} (Due: ₹${c.balance})</option>`).join("");
+            setPaymentMode("Cash");
+            document.getElementById("modal-checkout").classList.remove("hidden");
+        }
+
+        function setPaymentMode(mode) {
+            window.state.paymentMode = mode;
+            ["Cash", "UPI", "Udhaar"].forEach(m => {
+                const btn = document.getElementById(`pay-${m}`);
+                if (m === mode) {
+                    const color = m === "Udhaar" ? "border-amber-500 bg-amber-50 text-amber-800" : "border-emerald-600 bg-emerald-50 text-emerald-800";
+                    btn.className = `py-2.5 rounded-xl text-xs font-bold border-2 ${color} cursor-pointer`;
+                } else {
+                    btn.className = "py-2.5 rounded-xl text-xs font-bold border-2 border-slate-200 text-slate-600 cursor-pointer";
+                }
+            });
+            document.getElementById("checkout-udhaar-section").classList.toggle("hidden", mode !== "Udhaar");
+        }
+
+        function toggleNewUdhaarFields() {
+            document.getElementById("new-udhaar-fields").classList.toggle("hidden", document.getElementById("checkout-customer-select").value !== "new");
+        }
+
+        async function finalizeBill() {
+            if (!window.state.user) return;
+            const entries = Object.entries(window.state.posCart);
+            if (!entries.length) return;
+            let totalAmount = 0, costTotal = 0;
+            const items = entries.map(([docId, q]) => {
+                const p = window.state.products.find(x => x.docId === docId);
+                totalAmount += p.price * q;
+                costTotal += (Number(p.cost) || 0) * q;
+                return { docId, name: p.name, qty: q, price: p.price, cost: Number(p.cost) || 0 };
+            });
+
+            const staffName = window.state.activeStaff;
+            const mode = window.state.paymentMode;
+            let customerName = "";
+
+            if (mode === "Udhaar") {
+                const selVal = document.getElementById("checkout-customer-select").value;
+                if (selVal === "new") {
+                    const name = document.getElementById("new-udhaar-name").value.trim();
+                    const phone = document.getElementById("new-udhaar-phone").value.trim();
+                    if (!name) return showToast("Enter customer name for Udhaar!");
+                    customerName = name;
+                    await window.fb.addDoc(window.fb.colCustomers, {
+                        name, phone, balance: totalAmount, lastDate: todayStr(),
+                        history: [{ date: todayStr(), timestamp: Date.now(), type: "Credit", amount: totalAmount, givenBy: staffName, note: "Bill on credit" }]
+                    });
+                } else {
+                    const cust = window.state.customers.find(c => c.docId === selVal);
+                    customerName = cust.name;
+                    await window.fb.updateDoc(window.fb.doc(window.fb.db, ...window.fb.basePath, 'customers', selVal), {
+                        balance: Number(cust.balance || 0) + totalAmount,
+                        lastDate: todayStr(),
+                        history: [{ date: todayStr(), timestamp: Date.now(), type: "Credit", amount: totalAmount, givenBy: staffName, note: "Bill on credit" }, ...(cust.history || [])]
+                    });
+                }
+            }
+
+            for (const item of items) {
+                const p = window.state.products.find(x => x.docId === item.docId);
+                if (p) {
+                    await window.fb.updateDoc(window.fb.doc(window.fb.db, ...window.fb.basePath, 'products', item.docId), {
+                        stock: Math.max(0, Number(p.stock) - item.qty)
+                    });
+                }
+            }
+
+            const billNum = 100 + window.state.bills.length + 1;
+            const billData = {
+                billNumber: billNum,
+                date: todayStr(),
+                timestamp: Date.now(),
+                time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }),
+                staffName, paymentMode: mode, customerName, items, totalAmount, costTotal
+            };
+            const ref = await window.fb.addDoc(window.fb.colBills, billData);
+            window.state.posCart = {};
+            closeModal("modal-checkout");
+            showToast(`Bill #${billNum} saved by ${staffName}!`);
+            renderPosProducts();
+            viewReceipt({ docId: ref.id, ...billData });
+        }
+
+        function viewReceipt(bill) {
+            window.state.lastReceiptBill = bill;
+            document.getElementById("rec-store-name").textContent = window.state.settings.storeName;
+            document.getElementById("rec-store-addr").textContent = window.state.settings.address || "";
+            document.getElementById("rec-meta").textContent = `Bill #${bill.billNumber || "-"} • ${bill.date} ${bill.time || ""}`;
+            document.getElementById("rec-staff").textContent = `Served By: ${bill.staffName}`;
+            document.getElementById("rec-items").innerHTML = (bill.items || []).map(i => `<div class="flex justify-between"><span>${i.name} × ${i.qty}</span><span class="font-semibold">₹${i.price * i.qty}</span></div>`).join("");
+            document.getElementById("rec-total").textContent = `₹${bill.totalAmount}`;
+            document.getElementById("rec-pay-mode").textContent = `Mode: ${bill.paymentMode}${bill.customerName ? " • " + bill.customerName : ""}`;
+            document.getElementById("modal-receipt").classList.remove("hidden");
+        }
+
+        function shareReceiptWhatsApp() {
+            const b = window.state.lastReceiptBill;
+            if (!b) return;
+            let msg = `*${window.state.settings.storeName}*\nBill #${b.billNumber} (${b.date})\nStaff: ${b.staffName}\n------------------\n`;
+            (b.items || []).forEach(i => msg += `• ${i.name} x ${i.qty} = ₹${i.price * i.qty}\n`);
+            msg += `------------------\n*Total: ₹${b.totalAmount}*\nPayment: ${b.paymentMode}${b.customerName ? " (" + b.customerName + ")" : ""}\nThank you!`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+        }
+
+        // --- Stock ---
+        function setStockFilter(f) {
+            window.state.stockFilter = f;
+            ["all", "low", "out"].forEach(k => {
+                document.getElementById(`sf-${k}`).className = k === f
+                    ? "px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white cursor-pointer"
+                    : "px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-600 cursor-pointer";
+            });
+            renderStockList();
+        }
+
+        function updateLowStockBadge() {
+            const low = window.state.products.filter(p => p.stock <= p.threshold).length;
+            const badge = document.getElementById("dnav-low-badge");
+            badge.textContent = low;
+            badge.classList.toggle("hidden", low === 0);
+        }
+
+        function renderStockList() {
+            const q = (document.getElementById("stock-search").value || "").trim().toLowerCase();
+            let list = window.state.products.filter(p => p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+            if (window.state.stockFilter === "low") list = list.filter(p => p.stock > 0 && p.stock <= p.threshold);
+            if (window.state.stockFilter === "out") list = list.filter(p => p.stock <= 0);
+
+            document.getElementById("stock-table-body").innerHTML = list.map(p => {
+                const isOut = p.stock <= 0;
+                const isLow = p.stock > 0 && p.stock <= p.threshold;
+                return `
+                    <tr class="hover:bg-slate-50/80">
+                        <td class="px-4 py-3 font-bold text-slate-900">
+                            ${p.name}
+                            <div class="text-[11px] font-normal text-slate-500 sm:hidden">${p.category} • ${p.unit}</div>
+                        </td>
+                        <td class="px-4 py-3 text-slate-500 hidden sm:table-cell">${p.category}</td>
+                        <td class="px-4 py-3 text-right text-slate-500">₹${p.cost || 0}</td>
+                        <td class="px-4 py-3 text-right font-bold text-slate-900">₹${p.price}</td>
+                        <td class="px-4 py-3 text-center">
+                            <span class="inline-block font-bold text-xs px-2.5 py-1 rounded-full ${isOut ? 'bg-rose-50 text-rose-700' : (isLow ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700')}">
+                                ${p.stock} ${p.unit}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                            <button onclick="openRestockModal('${p.docId}')" class="bg-emerald-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">+ Stock</button>
+                            <button onclick="openProductModal('${p.docId}')" class="bg-slate-100 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg cursor-pointer">Edit</button>
+                        </td>
+                    </tr>
+                `;
+            }).join("") || `<tr><td colspan="6" class="text-center py-8 text-xs text-slate-400">No items match this filter.</td></tr>`;
+        }
+
+        function openProductModal(docId = "") {
+            if (window.state.activeRole !== "owner") {
+                requireOwnerPin(() => openProductModal(docId), "Owner PIN required to add or edit products");
+                return;
+            }
+            document.getElementById("prod-doc-id").value = docId;
+            document.getElementById("btn-delete-prod").classList.toggle("hidden", !docId);
+            if (docId) {
+                const p = window.state.products.find(x => x.docId === docId);
+                document.getElementById("prod-modal-title").textContent = "Edit Product";
+                document.getElementById("prod-name").value = p.name;
+                document.getElementById("prod-category").value = p.category;
+                document.getElementById("prod-unit").value = p.unit;
+                document.getElementById("prod-cost").value = p.cost || 0;
+                document.getElementById("prod-price").value = p.price;
+                document.getElementById("prod-stock").value = p.stock;
+                document.getElementById("prod-threshold").value = p.threshold || 5;
+            } else {
+                document.getElementById("prod-modal-title").textContent = "Add New Product";
+                document.getElementById("prod-name").value = "";
+                document.getElementById("prod-unit").value = "pkt";
+                document.getElementById("prod-cost").value = "";
+                document.getElementById("prod-price").value = "";
+                document.getElementById("prod-stock").value = "";
+                document.getElementById("prod-threshold").value = 5;
+            }
+            document.getElementById("modal-product").classList.remove("hidden");
+        }
+
+        async function saveProduct() {
+            if (!window.state.user) return;
+            const docId = document.getElementById("prod-doc-id").value;
+            const name = document.getElementById("prod-name").value.trim();
+            const price = Number(document.getElementById("prod-price").value);
+            if (!name || !price) return showToast("Name and Selling Price required!");
+            const payload = {
+                name,
+                category: document.getElementById("prod-category").value,
+                unit: document.getElementById("prod-unit").value.trim() || "pcs",
+                cost: Number(document.getElementById("prod-cost").value) || 0,
+                price,
+                stock: Number(document.getElementById("prod-stock").value) || 0,
+                threshold: Number(document.getElementById("prod-threshold").value) || 5,
+                updatedBy: window.state.activeStaff
+            };
+            if (docId) await window.fb.updateDoc(window.fb.doc(window.fb.db, ...window.fb.basePath, 'products', docId), payload);
+            else await window.fb.addDoc(window.fb.colProducts, payload);
+            closeModal("modal-product");
+            showToast("Product saved!");
+        }
+
+        async function deleteProduct() {
+            if (!window.state.user) return;
+            const docId = document.getElementById("prod-doc-id").value;
+            if (!docId) return;
+            await window.fb.deleteDoc(window.fb.doc(window.fb.db, ...window.fb.basePath, 'products', docId));
+            closeModal("modal-product");
+            showToast("Product deleted!");
+        }
+
+        function openRestockModal(docId) {
+            const p = window.state.products.find(x => x.docId === docId);
+            document.getElementById("restock-doc-id").value = docId;
+            document.getElementById("restock-title").textContent = `Restock: ${p.name}`;
+            document.getElementById("restock-qty").value = "";
+            document.getElementById("modal-restock").classList.remove("hidden");
+        }
+
+        async function confirmRestock() {
+            if (!window.state.user) return;
+            const docId = document.getElementById("restock-doc-id").value;
+            const qty = Number(document.getElementById("restock-qty").value);
+            if (qty <= 0) return showToast("Enter valid quantity!");
+            const p = window.state.products.find(x => x.docId === docId);
+            await window.fb.updateDoc(window.fb.doc(window.fb.db, ...window.fb.basePath, 'products', docId), {
+                stock: Number(p.stock || 0) + qty,
+                updatedBy: window.state.activeStaff
+            });
+            if (document.getElementById("restock-log-exp").checked && p.cost > 0) {
+                await window.fb.addDoc(window.fb.colExpenses, {
+                    date: todayStr(),
+                    timestamp: Date.now(),
+                    category: "Wholesale Restock",
+                    amount: p.cost * qty,
+                    note: `Restock ${p.name} (x${qty})`,
+                    staffName: window.state.activeStaff
+                });
+            }
+            closeModal("modal-restock");
+            showToast(`Added +${qty} to ${p.name} (${window.state.activeStaff})!`);
+        }
+
+        // --- Udhaar Ledger ---
+        function renderUdhaarList() {
+            const total = window.state.customers.reduce((s, c) => s + Number(c.balance || 0), 0);
+            document.getElementById("udhaar-total-banner").textContent = `₹${total}`;
+            const q = (document.getElementById("udhaar-search").value || "").trim().toLowerCase();
+            const list = window.state.customers.filter(c => c.name.toLowerCase().includes(q) || (c.phone || "").includes(q));
+            document.getElementById("udhaar-list").innerHTML = list.map(c => `
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-base">${c.name}</h3>
+                            <p class="text-xs text-slate-500">📞 ${c.phone || "No phone"} • Last: ${c.lastDate || "-"}</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[10px] font-bold uppercase text-slate-400">Pending</div>
+                            <div class="text-xl font-extrabold ${c.balance > 0 ? 'text-amber-600' : 'text-emerald-600'}">₹${c.balance}</div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="openUdhaarPayModal('${c.docId}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 rounded-xl cursor-pointer">💵 Pay</button>
+                        <button onclick="openCustomerHistory('${c.docId}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs py-2 rounded-xl cursor-pointer">📜 History</button>
+                        <button onclick="sendUdhaarReminder('${c.docId}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs py-2 rounded-xl cursor-pointer border border-amber-200">💬 Remind</button>
+                    </div>
+                </div>
+            `).join("") || `<div class="col-span-full text-center py-10 text-xs text-slate-400">No customers found.</div>`;
+        }
+
+        function openCustomerHistory(docId) {
+            const c = window.state.customers.find(x => x.docId === docId);
+            document.getElementById("chist-name").textContent = c.name;
+            document.getElementById("chist-balance").textContent = `Pending Balance: ₹${c.balance}`;
+            document.getElementById("chist-list").innerHTML = (c.history || []).map(h => {
+                const isPay = h.type === "Payment";
+                return `
+                    <div class="p-3 rounded-xl border ${isPay ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'} flex justify-between items-center">
+                        <div>
+                            <div class="font-bold text-xs ${isPay ? 'text-emerald-800' : 'text-amber-900'}">
+                                ${isPay ? 'Payment Received' : 'Credit (Udhaar) Given'} • ${h.date}
+                            </div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">
+                                ${isPay ? `Collected By: <strong>${h.collectedBy || h.staffName || 'Staff'}</strong>` : `Given By: <strong>${h.givenBy || h.staffName || 'Staff'}</strong>`}
+                                ${h.note ? ` • ${h.note}` : ''}
+                            </div>
+                        </div>
+                        <div class="font-extrabold text-sm ${isPay ? 'text-emerald-700' : 'text-amber-800'}">
+                            ${isPay ? '−' : '+'}₹${h.amount}
+                        </div>
+                    </div>
+                `;
+            }).join("") || `<div class="text-center py-6 text-xs text-slate-400">No history recorded yet.</div>`;
+            document.getElementById("modal-cust-history").classList.remove("hidden");
+        }
+
+        function openAddCustomerModal() {
+            document.getElementById("cust-new-name").value = "";
+            document.getElementById("cust-new-phone").value = "";
+            document.getElementById("cust-new-bal").value = "0";
+            document.getElementById("modal-add-customer").classList.remove("hidden");
+        }
+
+        async function saveNewCustomer() {
+            if (!window.state.user) return;
+            const name = document.getElementById("cust-new-name").value.trim();
+            if (!name) return showToast("Customer name required!");
+            const bal = Number(document.getElementById("cust-new-bal").value) || 0;
+            await window.fb.addDoc(window.fb.colCustomers, {
+                name, phone: document.getElementById("cust-new-phone").value.trim(), balance: bal, lastDate: todayStr(),
+                history: bal > 0 ? [{ date: todayStr(), timestamp: Date.now(), type: "Credit", amount: bal, givenBy: window.state.activeStaff, note: "Opening balance" }] : []
+            });
+            closeModal("modal-add-customer");
+            showToast("Customer added!");
+        }
+
+        function openUdhaarPayModal(docId) {
+            const c = window.state.customers.find(x => x.docId === docId);
+            document.getElementById("upay-cust-id").value = docId;
+            document.getElementById("upay-title").textContent = `Payment: ${c.name}`;
+            document.getElementById("upay-balance").textContent = `Pending Balance: ₹${c.balance}`;
+            document.getElementById("upay-amount").value = "";
+            document.getElementById("modal-udhaar-pay").classList.remove("hidden");
+        }
+
+        async function confirmUdhaarPayment() {
+            if (!window.state.user) return;
+            const docId = document.getElementById("upay-cust-id").value;
+            const amt = Number(document.getElementById("upay-amount").value);
+            if (amt <= 0) return showToast("Enter valid amount!");
+            const c = window.state.customers.find(x => x.docId === docId);
+            const mode = document.getElementById("upay-mode").value;
+            await window.fb.updateDoc(window.fb.doc(window.fb.db, ...window.fb.basePath, 'customers', docId), {
+                balance: Math.max(0, Number(c.balance || 0) - amt),
+                lastDate: todayStr(),
+                history: [{ date: todayStr(), timestamp: Date.now(), type: "Payment", amount: amt, collectedBy: window.state.activeStaff, note: mode }, ...(c.history || [])]
+            });
+            closeModal("modal-udhaar-pay");
+            showToast(`₹${amt} collected by ${window.state.activeStaff}!`);
+        }
+
+        function sendUdhaarReminder(docId) {
+            const c = window.state.customers.find(x => x.docId === docId);
+            const phone = c.phone ? (c.phone.startsWith("91") ? c.phone : "91" + c.phone) : "";
+            const msg = `Namaste ${c.name} ji, aapka *${window.state.settings.storeName}* par ₹${c.balance} balance pending hai. Kripya jaldi clear kar dein. Dhanyawad!`;
+            window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+        }
+
+        // --- Expenses ---
+        function renderExpensesList() {
+            const total = window.state.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+            document.getElementById("expenses-total-banner").textContent = `₹${total}`;
+            document.getElementById("expenses-table-body").innerHTML = window.state.expenses.map(e => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${e.date}</td>
+                    <td class="px-4 py-3 font-semibold text-slate-800">${e.category}</td>
+                    <td class="px-4 py-3 text-slate-600">${e.note || "-"}</td>
+                    <td class="px-4 py-3 text-xs font-bold text-emerald-700">${e.staffName || "-"}</td>
+                    <td class="px-4 py-3 text-right font-extrabold text-rose-600">₹${e.amount}</td>
+                </tr>
+            `).join("") || `<tr><td colspan="5" class="text-center py-8 text-xs text-slate-400">No expenses logged yet.</td></tr>`;
+        }
+
+        function openExpenseModal() {
+            document.getElementById("exp-amount").value = "";
+            document.getElementById("exp-note").value = "";
+            document.getElementById("modal-expense").classList.remove("hidden");
+        }
+
+        async function saveExpense() {
+            if (!window.state.user) return;
+            const amount = Number(document.getElementById("exp-amount").value);
+            if (amount <= 0) return showToast("Enter valid amount!");
+            await window.fb.addDoc(window.fb.colExpenses, {
+                date: todayStr(), timestamp: Date.now(),
+                category: document.getElementById("exp-category").value,
+                amount, note: document.getElementById("exp-note").value.trim(),
+                staffName: window.state.activeStaff
+            });
+            closeModal("modal-expense");
+            showToast("Expense saved!");
+        }
+
+        // --- Reports ---
+        function renderReports() {
+            const month = document.getElementById("report-month-picker").value;
+            const bills = window.state.bills.filter(b => (b.date || "").startsWith(month));
+            const expenses = window.state.expenses.filter(e => (e.date || "").startsWith(month));
+
+            let totalSales = 0, cogs = 0, cash = 0, upi = 0, udhaar = 0;
+            const staffStats = {};
+            getStaffProfiles().forEach(p => {
+                staffStats[p.name] = { bills: 0, sales: 0, cashUpi: 0, udhaarGiven: 0, udhaarCollected: 0 };
+            });
+
+            bills.forEach(b => {
+                const amt = Number(b.totalAmount || 0);
+                totalSales += amt;
+                cogs += Number(b.costTotal || 0);
+                if (b.paymentMode === "Cash") cash += amt;
+                else if (b.paymentMode === "UPI") upi += amt;
+                else if (b.paymentMode === "Udhaar") udhaar += amt;
+
+                const sName = b.staffName || "Unknown";
+                if (!staffStats[sName]) staffStats[sName] = { bills: 0, sales: 0, cashUpi: 0, udhaarGiven: 0, udhaarCollected: 0 };
+                staffStats[sName].bills += 1;
+                staffStats[sName].sales += amt;
+                if (b.paymentMode === "Udhaar") staffStats[sName].udhaarGiven += amt;
+                else staffStats[sName].cashUpi += amt;
+            });
+
+            const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+            let udhaarCollected = 0;
+            window.state.customers.forEach(c => {
+                (c.history || []).forEach(h => {
+                    if ((h.date || "").startsWith(month) && h.type === "Payment") {
+                        udhaarCollected += Number(h.amount || 0);
+                        const collector = h.collectedBy || h.staffName || "Unknown";
+                        if (!staffStats[collector]) staffStats[collector] = { bills: 0, sales: 0, cashUpi: 0, udhaarGiven: 0, udhaarCollected: 0 };
+                        staffStats[collector].udhaarCollected += Number(h.amount || 0);
+                    }
+                });
+            });
+
+            const grossProfit = totalSales - cogs;
+            const netProfit = grossProfit - totalExpenses;
+
+            document.getElementById("rep-total-sales").textContent = `₹${totalSales}`;
+            document.getElementById("rep-bill-count").textContent = `${bills.length} bills in ${month}`;
+            document.getElementById("rep-cogs").textContent = `₹${cogs}`;
+            document.getElementById("rep-gross-profit").textContent = `₹${grossProfit}`;
+            document.getElementById("rep-expenses").textContent = `₹${totalExpenses}`;
+            document.getElementById("rep-net-profit").textContent = `₹${netProfit}`;
+            document.getElementById("rep-udhaar-issued").textContent = `₹${udhaar}`;
+            document.getElementById("rep-udhaar-collected").textContent = `₹${udhaarCollected}`;
+            document.getElementById("rep-mode-cash").textContent = `₹${cash}`;
+            document.getElementById("rep-mode-upi").textContent = `₹${upi}`;
+            document.getElementById("rep-mode-udhaar").textContent = `₹${udhaar}`;
+
+            document.getElementById("rep-staff-table").innerHTML = Object.entries(staffStats).map(([name, st]) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-bold text-slate-900">${name}</td>
+                    <td class="px-4 py-3 text-center font-semibold">${st.bills}</td>
+                    <td class="px-4 py-3 text-right font-extrabold text-slate-900">₹${st.sales}</td>
+                    <td class="px-4 py-3 text-right font-bold text-emerald-700">₹${st.cashUpi}</td>
+                    <td class="px-4 py-3 text-right font-bold text-amber-700">₹${st.udhaarGiven}</td>
+                    <td class="px-4 py-3 text-right font-bold text-slate-700">₹${st.udhaarCollected}</td>
+                </tr>
+            `).join("");
+
+            document.getElementById("rep-bills-table").innerHTML = bills.slice(0, 20).map(b => `
+                <tr onclick='viewReceipt(${JSON.stringify(b).replace(/'/g, "&apos;")})' class="hover:bg-slate-50 cursor-pointer">
+                    <td class="px-4 py-2.5 font-bold text-emerald-700">#${b.billNumber || "-"}</td>
+                    <td class="px-4 py-2.5 text-slate-600">${b.date}</td>
+                    <td class="px-4 py-2.5 font-medium text-slate-800">${b.staffName}</td>
+                    <td class="px-4 py-2.5 text-xs font-bold">${b.paymentMode}</td>
+                    <td class="px-4 py-2.5 text-right font-extrabold">₹${b.totalAmount}</td>
+                </tr>
+            `).join("") || `<tr><td colspan="5" class="text-center py-6 text-xs text-slate-400">No bills in ${month}.</td></tr>`;
+        }
+
+        function downloadBlob(filename, content, type) {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([content], { type }));
+            a.download = filename;
+            a.click();
+        }
+
+        function exportMonthlySalesCSV() {
+            const month = document.getElementById("report-month-picker").value;
+            const bills = window.state.bills.filter(b => (b.date || "").startsWith(month));
+            let csv = "BillNumber,Date,StaffName,PaymentMode,Customer,CostTotal,TotalAmount\n";
+            bills.forEach(b => {
+                csv += `${b.billNumber},${b.date},"${b.staffName}",${b.paymentMode},"${b.customerName || ""}",${b.costTotal || 0},${b.totalAmount}\n`;
+            });
+            downloadBlob(`kirana-sales-${month}.csv`, csv, "text/csv");
+            showToast("Monthly CSV exported!");
+        }
+
+        function exportFullJSON() {
+            downloadBlob(`kirana-cloud-backup-${todayStr()}.json`, JSON.stringify({
+                exportedAt: new Date().toISOString(),
+                settings: window.state.settings,
+                products: window.state.products,
+                bills: window.state.bills,
+                customers: window.state.customers,
+                expenses: window.state.expenses
+            }, null, 2), "application/json");
+            showToast("Full JSON backup downloaded!");
+        }
+    </script>
+</body>
+</html>
